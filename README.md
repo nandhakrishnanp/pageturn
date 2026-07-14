@@ -1,4 +1,8 @@
-# PageTurn — Microservices Bookstore
+<div align="center">
+  <img src="https://png.pngtree.com/png-clipart/20240619/original/pngtree-open-book-logo-png-image_15366757.png" alt="PageTurn Logo" width="120" height="120">
+  <h1>PageTurn</h1>
+  <p><em>Microservices Bookstore</em></p>
+</div>
 
 A warm, cozy-themed e-commerce bookstore built with a microservices architecture. Each service owns its own PostgreSQL database, communicates asynchronously via RabbitMQ, and is fronted by an Nginx API gateway.
 
