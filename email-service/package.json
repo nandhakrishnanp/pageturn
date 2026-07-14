@@ -1,0 +1,13 @@
+{
+  "name": "pageturn-email-service",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "drizzle-orm": "^0.29.0",
+    "pg": "^8.11.3",
+    "amqplib": "^0.10.3",
+    "resend": "^4.0.0"
+  }
+}

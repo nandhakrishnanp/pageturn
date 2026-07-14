@@ -1,0 +1,109 @@
+services:
+  postgres_shared:
+    image: postgres:16-alpine
+    container_name: ms_postgres
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: secret_password
+      POSTGRES_DB: default_db
+      POSTGRES_MULTIPLE_DATABASES: auth_db,user_db,order_db,product_db,email_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-multiple-databases.sh:/docker-entrypoint-initdb.d/init-multiple-databases.sh
+    ports:
+      - "5432:5432"
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: ms_rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: ms_jaeger
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+      - "4318:4318"
+
+  api-gateway:
+    build: ./nginx
+    ports:
+      - "80:80"
+    depends_on:
+      - frontend-app
+      - auth-service
+      - user-service
+      - order-service
+      - product-service
+
+  frontend-app:
+    build: ./frontend
+    ports:
+      - "3000"
+    environment:
+      - NODE_ENV=production
+
+  auth-service:
+    build: ./auth-service
+    environment:
+      - DB_HOST=postgres_shared
+      - DB_NAME=auth_db
+      - JWT_SECRET=pageturn_jwt_secret
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318
+      - OTEL_SERVICE_NAME=auth-service
+    depends_on:
+      - postgres_shared
+
+  user-service:
+    build: ./user-service
+    environment:
+      - DB_HOST=postgres_shared
+      - DB_NAME=user_db
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318
+      - OTEL_SERVICE_NAME=user-service
+    depends_on:
+      - postgres_shared
+
+  order-service:
+    build: ./order-service
+    environment:
+      - DB_HOST=postgres_shared
+      - DB_NAME=order_db
+      - RABBITMQ_HOST=rabbitmq
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318
+      - OTEL_SERVICE_NAME=order-service
+    depends_on:
+      - rabbitmq
+      - postgres_shared
+
+  product-service:
+    build: ./product-service
+    environment:
+      - DB_HOST=postgres_shared
+      - DB_NAME=product_db
+      - RABBITMQ_HOST=rabbitmq
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318
+      - OTEL_SERVICE_NAME=product-service
+    depends_on:
+      - rabbitmq
+      - postgres_shared
+
+  email-service:
+    build: ./email-service
+    env_file:
+      - ./email-service/.env
+    environment:
+      - DB_HOST=postgres_shared
+      - DB_NAME=email_db
+      - RABBITMQ_HOST=rabbitmq
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318
+      - OTEL_SERVICE_NAME=email-service
+    depends_on:
+      - rabbitmq
+      - postgres_shared
+
+volumes:
+  postgres_data:
