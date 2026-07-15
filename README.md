@@ -8,49 +8,38 @@ A warm, cozy-themed e-commerce bookstore built with a microservices architecture
 
 ## Architecture
 
-```
-                    ┌─────────────┐
-                    │   Nginx     │  (port 80 — gateway, auth guard, rate limiting)
-                    │  API Proxy  │
-                    └──────┬──────┘
-         ┌─────────────────┼──────────────────┐
-         ▼                 ▼                  ▼
-   ┌──────────┐    ┌──────────────┐    ┌──────────────┐
-   │ Frontend │    │ Auth Service │    │ User Service │
-   │ (nginx)  │    │  (port 8080) │    │  (port 8081) │
-   └──────────┘    └──┬───────────┘    └──┬───────────┘
-                      │                   │
-                 ┌────▼──────────────┐    │
-                 │   Order Service   │    │
-                 │   (port 8082)     │    │
-                 └────┬──────────────┘    │
-                      │                   │
-                 ┌────▼────┐        ┌────▼────┐
-                 │ RabbitMQ│        │PostgreSQL│
-                 │  Fanout  │        │ (shared)│
-                 └────┬────┘        └─────────┘
-                      │
-          ┌───────────┼───────────┐
-          ▼           ▼           ▼
-   ┌──────────┐ ┌──────────┐ ┌──────────┐
-   │ Product  │ │  Email   │ │  Jaeger  │
-   │ Service  │ │ Service  │ │Tracing   │
-   │(8083)    │ │(8084)    │ │(16686)   │
-   └──────────┘ └──────────┘ └──────────┘
-```
+Full architecture documentation: [docs/architecture.md](docs/architecture.md)
 
-## Services
-
-| Service | Tech | DB | Description |
-|---|---|---|---|
-| **API Gateway** | Nginx | — | Routes, auth guard, rate limiting |
-| **Frontend** | Vanilla HTML/CSS/JS | — | SPA with hash routing, warm bookstore theme |
-| **Auth Service** | Node.js + Express + JWT | `auth_db` | Register, login, token validation |
-| **User Service** | Node.js + Express | `user_db` | Profile CRUD |
-| **Order Service** | Node.js + Express + RabbitMQ | `order_db` | Order creation, publishes to fanout exchange |
-| **Product Service** | Node.js + Express + RabbitMQ | `product_db` | Product CRUD, stock consumer |
-| **Email Service** | Node.js + Express + RabbitMQ + Resend | `email_db` | Email notifications consumer |
-| **Jaeger** | OpenTelemetry | — | Distributed tracing UI on port 16686 |
+```
+                         ┌─────────────┐
+                         │   Nginx     │  (port 80)
+                         │  API Proxy  │
+                         └──────┬──────┘
+              ┌─────────────────┼──────────────────┐
+              ▼                 ▼                  ▼
+        ┌──────────┐    ┌──────────────┐    ┌──────────────┐
+        │ Frontend │    │ Auth Service │    │ User Service │
+        │ (nginx)  │    │  (port 8080) │    │  (port 8081) │
+        └──────────┘    └──────┬───────┘    └──────┬───────┘
+                               │                   │
+                          ┌────▼──────────────┐    │
+                          │  Order Service    │    │
+                          │  (port 8082)      │    │
+                          └────┬──────────────┘    │
+                               │                   │
+                          ┌────▼────┐        ┌────▼────┐
+                          │RabbitMQ │        │PostgreSQL│
+                          │ Fanout  │        │ (shared) │
+                          └────┬────┘        └─────────┘
+                               │
+                   ┌───────────┼───────────┐
+                   ▼           ▼           ▼
+            ┌──────────┐ ┌──────────┐ ┌──────────┐
+            │ Product  │ │  Email   │ │  Jaeger  │
+            │ Service  │ │ Service  │ │ Tracing  │
+            │ (8083)   │ │ (8084)   │ │(16686)   │
+            └──────────┘ └──────────┘ └──────────┘
+```
 
 ## Quick Start
 
@@ -84,6 +73,14 @@ Full API documentation: [docs/api-doc.md](docs/api-doc.md)
 | `POST /api/orders` | ✓ | Create order |
 | `GET /api/orders` | ✓ | List my orders |
 | `GET /api/orders/:id` | ✓ | Get order detail |
+
+## Distributed Tracing
+
+Full tracing documentation: [docs/tracing.md](docs/tracing.md)
+
+PageTurn uses **OpenTelemetry** + **Jaeger** for distributed tracing. Every HTTP request, database query, and RabbitMQ message creates spans across all services. Nginx generates W3C `traceparent` headers at the edge, and each Node.js service auto-instruments Express, pg, and amqplib.
+
+View traces at **http://localhost:16686**
 
 ## Tech Stack
 
