@@ -8,6 +8,11 @@
     "drizzle-orm": "^0.29.0",
     "pg": "^8.11.3",
     "amqplib": "^0.10.3",
-    "resend": "^4.0.0"
+    "resend": "^4.0.0",
+    "@opentelemetry/sdk-node": "^0.52.0",
+    "@opentelemetry/auto-instrumentations-node": "^0.44.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.52.0",
+    "@opentelemetry/resources": "^1.25.0",
+    "@opentelemetry/semantic-conventions": "^1.25.0"
   }
 }
